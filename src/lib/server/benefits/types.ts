@@ -48,6 +48,8 @@ export interface BenefitDef {
 	/** Value per period, in cents. */
 	amountCents: number;
 	period: PeriodKind;
+	/** For four_years: whether the four years run from the charge the credit covered (default) or from the day the credit posted. */
+	fourYearsFrom?: 'charge' | 'credit';
 	/** Per-month overrides, e.g. Uber Cash pays $35 in December instead of $15. Months are 1–12. */
 	amountByMonth?: Record<number, number>;
 	/** At most this much per transaction (e.g. The Edit: $250 per booking). */

@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { BenefitDef, CardDef } from './types';
 import { CARDS, cardById } from './cards/index';
 import { type BTxn, type Labels, type Verdict, judge, counts, labelsFrom, matches } from './match';
-import { type Period, periodsBetween, addDays, daysBetween, PERIODS_PER_YEAR } from './periods';
+import { type Period, periodsBetween, fourYearsFrom, dayLabel, addDays, daysBetween, PERIODS_PER_YEAR } from './periods';
 import { merchantKey } from '../merchant';
 
 /* ───────────────────────── accounts → cards ───────────────────────── */
@@ -289,10 +289,34 @@ export function analyzeBenefits(d: DatabaseSync, today: string, opts: AnalyzeOpt
 			if (from > until && b.period !== 'four_years') continue;
 			// A period counts if the benefit existed for at least half of it (a refresh mid-period doesn't owe a full credit).
 			const half = (p: Period) => addDays(p.start, Math.floor(daysBetween(p.start, p.end) / 2));
-			const periods = periodsBetween(b.period, from, until, ca.anniversary).filter(
+			// statement credits on this card that belong to this benefit
+			const red = b.redemption;
+			const maxAmt = Math.max(b.amountCents, ...Object.values(b.amountByMonth ?? {}));
+			const isCredit = (t: BTxn) =>
+				red.type === 'statement_credit' &&
+				t.account === ca.account &&
+				(matches(red.credit, t) || (!!red.creditUnderMerchantName && matches(b.eligible, t) && t.cents <= maxAmt * 1.05));
+			let periods = periodsBetween(b.period, from, until, ca.anniversary).filter(
 				(p) => p.end > windowStart && (!b.from || b.from <= half(p)) && (!b.until || b.until >= half(p))
 			);
 			if (b.period === 'four_years' && b.until && b.until < today) continue;
+			// A four-year credit pays once per window, so once it has posted the window runs from the charge it covered,
+			// not over the last four years (later applications in that window aren't owed anything). After it ends, the
+			// next window starts fresh, so charges from the used window don't count against it.
+			if (b.period === 'four_years') {
+				const last = inflows.filter(isCredit).at(-1);
+				if (last) {
+					// The credit goes to the first application, so prefer the earliest charge it reimburses exactly.
+					const charges = outflows.filter(
+						(t) => t.account === ca.account && t.date <= last.date && t.date >= addDays(last.date, -90) && counts(verdictOf(key, b, t))
+					);
+					const charge = charges.find((t) => Math.min(t.cents, maxAmt) === last.cents) ?? charges[0];
+					const start = charge?.date ?? last.date;
+					const used = fourYearsFrom(start, b.fourYearsFrom === 'credit' ? last.date : start);
+					if (used.end > today) periods = [used];
+					else if (used.end > periods[0].start) periods = [{ ...periods[0], key: `4Y${used.end}`, label: `Since ${dayLabel(used.end)}`, start: used.end }];
+				}
+			}
 			if (!periods.length) continue;
 
 			const spanStart = periods[0].start;
@@ -304,18 +328,7 @@ export function analyzeBenefits(d: DatabaseSync, today: string, opts: AnalyzeOpt
 				? outflows.filter((t) => t.date >= spanStart && t.date < spanEnd).map((t) => [t, verdictOf(key, b, t, opp, 'o')] as const).filter(([, v]) => counts(v))
 				: [];
 
-			// statement credits on this card that belong to this benefit
-			const red = b.redemption;
-			const maxAmt = Math.max(b.amountCents, ...Object.values(b.amountByMonth ?? {}));
-			const credits =
-				red.type === 'statement_credit'
-					? inflows.filter(
-							(t) =>
-								t.account === ca.account &&
-								inSpan(t) &&
-								(matches(red.credit, t) || (!!red.creditUnderMerchantName && matches(b.eligible, t) && t.cents <= maxAmt * 1.05))
-						)
-					: [];
+			const credits = inflows.filter((t) => inSpan(t) && isCredit(t));
 			const everCredited =
 				red.type === 'statement_credit' &&
 				inflows.some((t) => t.account === ca.account && matches(red.credit, t));
@@ -544,11 +557,14 @@ function periodResult(
 		else if (b.channel ? oppOut.some(([t]) => t.date >= p.start && t.date < p.end) : elsewhereCents > 0) status = 'missed';
 		else status = open ? 'open' : 'unused';
 	}
+	// One reimbursement per four years, capped at the fee: once it posts there is nothing more to claim.
+	const spent = b.period === 'four_years' && captured > 0;
+	if (spent) status = 'used';
 	// Room left for more qualifying spend. Spend already on the card counts even before its credit posts.
-	const left = Math.max(0, amount - Math.max(captured, expected));
+	const left = spent ? 0 : Math.max(0, amount - Math.max(captured, expected));
 	const oppCents = b.channel ? oppOut.filter(([t]) => t.date >= p.start && t.date < p.end).reduce((a, [t]) => a + t.cents, 0) : 0;
 	const moveable = b.channel || red === 'free_membership' ? 0 : Math.min(left, elsewhereCents);
-	const missed = open ? 0 : red === 'free_membership' ? Math.min(amount, onCardCents + elsewhereCents) : Math.max(0, amount - captured);
+	const missed = open || spent ? 0 : red === 'free_membership' ? Math.min(amount, onCardCents + elsewhereCents) : Math.max(0, amount - captured);
 
 	return {
 		key: p.key,
