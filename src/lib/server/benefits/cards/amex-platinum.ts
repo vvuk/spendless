@@ -202,5 +202,28 @@ export const amexPlatinum: CardDef = {
 			enrollment: { required: false, how: 'Automatic when you pay the application fee with the card.' }
 		}
 	],
+	perks: [
+		{
+			name: 'Global Lounge Collection',
+			kind: 'lounge',
+			details: 'Centurion Lounges, Priority Pass (enroll first), Delta Sky Clubs when flying Delta (limited visits), Escape and Plaza Premium. Centurion guests are $50 each.'
+		},
+		{ name: 'Two free Centurion Lounge guests', kind: 'lounge', spendCents: CENTS(75_000) },
+		{
+			name: 'Own lounge access, hotel and car rental status, Global Entry credit',
+			kind: 'lounge',
+			who: 'authorized_users',
+			cost: { cents: CENTS(195), per: 'per user per year' },
+			details: 'Platinum authorized users enroll in Priority Pass by phone. The free Companion Platinum card gets the application-fee credit but not the lounge access or status.'
+		},
+		{ name: 'Hilton Honors Gold and Marriott Bonvoy Gold Elite', kind: 'status', details: 'Enroll in the Amex app.' },
+		{ name: 'Car rental elite status', kind: 'status', details: 'Hertz, Avis and National; enroll in the Amex app.' },
+		{ name: 'Fine Hotels + Resorts', kind: 'travel', details: 'Room upgrades, breakfast and a property credit when booked through Amex Travel.' },
+		{ name: 'Transfer to airline and hotel partners', kind: 'travel' },
+		{ name: 'Rental car collision coverage (secondary)', kind: 'insurance', who: 'everyone' },
+		{ name: 'Trip delay, cancellation and interruption', kind: 'insurance', who: 'everyone' },
+		{ name: 'Cell phone protection', kind: 'insurance', details: 'When the monthly phone bill is paid with the card.' },
+		{ name: 'No foreign transaction fees', kind: 'other', who: 'everyone' }
+	],
 	sourceNotes: 'Amounts per period are the post-Sept-2025 values; the $200 hotel and $20/mo entertainment credits before that are kept as separate pre-refresh entries.'
 };

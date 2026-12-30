@@ -8,7 +8,8 @@ import { setEnrollment, enrollmentQueue } from '#lib/server/benefits/enroll.ts';
 
 export const load = () => {
 	const d = getDb();
-	const a = analyzeBenefits(d, localToday());
+	const today = localToday();
+	const a = analyzeBenefits(d, today);
 	const exclusions = d
 		.prepare(
 			`SELECT o.benefit_id, o.txn_id, o.eligible, t.date, t.merchant, -t.amount_cents AS cents, t.account
@@ -19,7 +20,13 @@ export const load = () => {
 		...a,
 		enrollQueue: enrollmentQueue(a),
 		exclusions,
-		cardDefs: CARDS.map((c) => ({ id: c.id, name: c.name, issuer: c.issuer, notes: c.sourceNotes ?? null })),
+		cardDefs: CARDS.map((c) => ({
+			id: c.id,
+			name: c.name,
+			issuer: c.issuer,
+			notes: c.sourceNotes ?? null,
+			perks: (c.perks ?? []).filter((p) => (!p.from || p.from <= today) && (!p.until || p.until >= today))
+		})),
 		llm: { configured: llmConfigured(), model: llmModel(), pending: a.pending.reduce((s, p) => s + p.txnIds.length, 0) }
 	};
 };

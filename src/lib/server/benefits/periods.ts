@@ -50,6 +50,18 @@ export function periodOf(kind: PeriodKind, date: string, anniversary = '01-01'):
 	}
 }
 
+/**
+ * The window a once-every-four-years credit covers once it has been used. It opens on `start` and ends four years
+ * after `from`, which is later than `start` when the issuer counts from the day the credit posted.
+ */
+export function fourYearsFrom(start: string, from = start): Period {
+	const y = Number(from.slice(0, 4)) + 4;
+	return { key: `4Y${start}`, label: `${dayLabel(start)} – ${y}`, start, end: `${y}-${from.slice(5)}` };
+}
+
+/** "Dec 30, 2023" */
+export const dayLabel = (date: string) => `${MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8, 10))}, ${date.slice(0, 4)}`;
+
 /** All periods of `kind` that overlap [from, to] (inclusive dates). four_years yields the single window ending at `to`. */
 export function periodsBetween(kind: PeriodKind, from: string, to: string, anniversary = '01-01'): Period[] {
 	if (kind === 'four_years') return [periodOf(kind, to)];

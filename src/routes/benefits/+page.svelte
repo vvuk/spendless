@@ -41,8 +41,14 @@
 	const VERDICT: Record<string, string> = { yes: '', manual: 'your call', llm: 'LLM', heuristic: 'guess' };
 
 	const byCard = $derived(
-		data.cards.map((c) => ({ ...c, benefits: data.benefits.filter((b) => b.account === c.account) }))
+		data.cards.map((c) => ({
+			...c,
+			benefits: data.benefits.filter((b) => b.account === c.account),
+			perks: data.cardDefs.find((d) => d.id === c.cardId)?.perks ?? []
+		}))
 	);
+	const WHO: Record<string, string> = { cardholder: 'You', authorized_users: 'Authorized users', everyone: 'Everyone' };
+	const PERK_KIND: Record<string, string> = { lounge: 'Lounges', status: 'Status', travel: 'Travel', insurance: 'Insurance', other: 'Other' };
 	let showAll = $state(false);
 	const actions = $derived(showAll ? data.actions : data.actions.slice(0, 8));
 	const pendingByRubric = $derived(data.pending.map((p) => `${p.rubric.replace(/-/g, ' ')} ${p.txnIds.length}`).join(', '));
@@ -210,6 +216,7 @@
 			<h2>{cardLabel(c.cardName, c.account)}</h2>
 			<span class="muted small">Card year starts {c.anniversary}{c.anniversarySource === 'fee' ? ' (from the annual fee)' : c.anniversarySource === 'default' ? ' (assumed)' : ''}</span>
 		</div>
+		{#if c.benefits.length}
 		<table class="data bens">
 			<thead>
 				<tr>
@@ -310,6 +317,33 @@
 		<p class="legend small">
 			{#each LEGEND as s}<span><span class="cell {STATUS[s].cls}" aria-hidden="true">{STATUS[s].glyph}</span>{STATUS[s].label}</span>{/each}
 		</p>
+		{/if}
+		{#if c.perks.length}
+			<h3>Perks</h3>
+			<table class="data perks">
+				<thead>
+					<tr>
+						<th>Perk</th>
+						<th>For</th>
+						<th class="r">Extra cost</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each c.perks as p}
+						<tr>
+							<td>
+								<span class="kind">{PERK_KIND[p.kind]}</span>
+								{p.name}
+								{#if p.spendCents}<span class="muted small">after {money(p.spendCents)} spend in a year</span>{/if}
+								{#if p.details}<div class="muted small">{p.details}</div>{/if}
+							</td>
+							<td>{WHO[p.who ?? 'cardholder']}</td>
+							<td class="r num">{#if p.cost}{money2(p.cost.cents)} <span class="muted small">{p.cost.per}</span>{:else}<span class="muted">—</span>{/if}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		{/if}
 	</section>
 {/each}
 
@@ -433,6 +467,7 @@
 
 	.chead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
 	.bens tr.life td { color: var(--ink-2); }
+	.perks .kind { margin-right: 6px; }
 	.strip { display: inline-flex; gap: 2px; flex-wrap: wrap; max-width: 260px; }
 	.cell {
 		display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4px;

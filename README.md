@@ -80,7 +80,7 @@ does authentication.
 
 ## More
 
-- Cards supported for benefits: Chase Sapphire Reserve and Amex Platinum. To add one, write a file in
-  `src/lib/server/benefits/cards/`.
+- Cards supported for benefits: Chase Sapphire Reserve, Amex Platinum, Capital One Venture X and Prime Visa.
+  To add one, write a file in `src/lib/server/benefits/cards/`.
 - [docs/architecture.md](docs/architecture.md) covers the data model, rules, recurring detection, the
   benefits engine and demo mode.

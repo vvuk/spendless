@@ -169,6 +169,24 @@ export const chaseSapphireReserve: CardDef = {
 			enrollment: { required: false, how: 'Automatic when you pay the application fee with the card.' }
 		}
 	],
+	perks: [
+		{ name: 'Priority Pass, Chase Sapphire Lounges, select Air Canada lounges', kind: 'lounge', details: 'Two guests free per Priority Pass visit.' },
+		{ name: 'Same lounge access as the cardholder', kind: 'lounge', who: 'authorized_users', cost: { cents: CENTS(195), per: 'per user per year' }, details: 'The authorized-user card fee.' },
+		{ name: 'IHG One Rewards Platinum Elite', kind: 'status', from: REFRESH },
+		{
+			name: 'IHG Diamond, Southwest A-List, $500 Southwest and $250 Shops at Chase credits',
+			kind: 'status',
+			spendCents: CENTS(75_000),
+			details: 'For the rest of that calendar year and all of the next. Authorized users\' spend counts; they don\'t get the perks.',
+			from: REFRESH
+		},
+		{ name: 'World of Hyatt Explorist', kind: 'status', spendCents: CENTS(75_000), from: '2026-04-01' },
+		{ name: 'Rental car collision coverage (primary)', kind: 'insurance', who: 'everyone' },
+		{ name: 'Trip cancellation, interruption and delay', kind: 'insurance', who: 'everyone' },
+		{ name: 'Lost luggage and baggage delay', kind: 'insurance', who: 'everyone' },
+		{ name: 'Transfer to airline and hotel partners', kind: 'travel' },
+		{ name: 'No foreign transaction fees', kind: 'other', who: 'everyone' }
+	],
 	sourceNotes:
 		'Earn and credits per the 2025 refresh. DoorDash: $5 restaurant + 2×$10 non-restaurant promos monthly; Chase added a limited-time extra DoorDash promo from Oct 1, 2026 that is not modelled.'
 };

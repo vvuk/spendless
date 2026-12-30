@@ -17,6 +17,8 @@ export const HOTELS = [
 ];
 export const VACATION_RENTALS = ['airbnb', 'vrbo'];
 
+export const RENTAL_CARS = ['\\bhertz\\b', '\\bavis\\b', 'budget (rent|car)', 'enterprise rent', 'national car', 'alamo rent', 'sixt', 'dollar rent', 'thrifty (car|rent)', 'turo\\b'];
+
 export const DINING_CATEGORIES = ['Restaurants & Bars', 'Coffee Shops', 'Fast Food'];
 export const TRAVEL_CATEGORIES = ['Travel & Vacation', 'Taxi & Ride Shares', 'Parking & Tolls', 'Public Transit', 'Airfare', 'Hotel', 'Rental Car & Taxi'];
 /** Food delivered or eaten at a hotel is dining, not a stay. */
@@ -32,6 +34,12 @@ export const HOTEL_STAY: EligibleSpec = {
 	not: { merchant: [...HOTEL_FOOD, ...VACATION_RENTALS] },
 	minCents: 10000,
 	llm: { rubric: 'hotel-stay', candidates: { category: ['Travel & Vacation', 'Uncategorized', 'Miscellaneous'], minCents: 10000, not: { merchant: VACATION_RENTALS } } }
+};
+/** A flight, hotel or rental car paid directly: what a general travel-portal credit could have covered. */
+export const TRAVEL_BOOKING: EligibleSpec = {
+	...HOTEL_STAY,
+	merchant: [...AIRLINES, ...HOTELS, ...RENTAL_CARS],
+	category: ['Travel & Vacation', 'Travel', 'Airfare', 'Hotel', 'Rental Car & Taxi']
 };
 /** Hotels plus vacation rentals (Amex's lodging credit also takes Airbnb Luxe). */
 export const LODGING_STAY: EligibleSpec = { ...HOTEL_STAY, merchant: [...HOTELS, ...VACATION_RENTALS], not: { merchant: HOTEL_FOOD } };

@@ -48,6 +48,8 @@ export interface BenefitDef {
 	/** Value per period, in cents. */
 	amountCents: number;
 	period: PeriodKind;
+	/** For four_years: whether the four years run from the charge the credit covered (default) or from the day the credit posted. */
+	fourYearsFrom?: 'charge' | 'credit';
 	/** Per-month overrides, e.g. Uber Cash pays $35 in December instead of $15. Months are 1–12. */
 	amountByMonth?: Record<number, number>;
 	/** At most this much per transaction (e.g. The Edit: $250 per booking). */
@@ -76,6 +78,26 @@ export interface BenefitDef {
 	lifestyle?: boolean;
 }
 
+export type PerkKind = 'lounge' | 'status' | 'travel' | 'insurance' | 'other';
+
+/**
+ * A feature of the card that isn't a statement credit, so there's nothing to track on the statement: lounge access,
+ * elite status, insurance. Listed for reference, including ones that cost extra.
+ */
+export interface PerkDef {
+	name: string;
+	kind: PerkKind;
+	/** Who gets it. Default 'cardholder' (the primary). */
+	who?: 'cardholder' | 'authorized_users' | 'everyone';
+	/** What it costs on top of the annual fee, e.g. a per-user fee that unlocks it for authorized users. */
+	cost?: { cents: number; per: string };
+	/** Only after spending this much on the card in a calendar year. */
+	spendCents?: number;
+	details?: string;
+	from?: string;
+	until?: string;
+}
+
 export interface EarnRule {
 	label: string;
 	multiplier: number;
@@ -102,5 +124,6 @@ export interface CardDef {
 	earn: EarnRule[];
 	baseMultiplier: number;
 	benefits: BenefitDef[];
+	perks?: PerkDef[];
 	sourceNotes?: string;
 }
